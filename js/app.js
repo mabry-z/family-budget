@@ -393,11 +393,14 @@ document.querySelectorAll('.tab').forEach(tab => {
 // rows) and comes back on scrolling up or near the top.
 const fabEl = document.getElementById('openExpense');
 const showFab = () => fabEl.classList.remove('tucked');
+// The screen scrolls inside <main> (see "App frame" in cadence.css); the
+// page itself only scrolls on the sign-in screen.
+const mainEl = document.querySelector('main');
 let lastScrollY = 0;
 document.addEventListener('scroll', e => {
   const t = e.target;
-  if (t !== document && t !== document.body && t !== document.documentElement) return; // lists, sheets
-  const y = Math.max(window.scrollY, document.body.scrollTop, document.documentElement.scrollTop);
+  if (t !== mainEl && t !== document && t !== document.body && t !== document.documentElement) return; // lists, sheets
+  const y = Math.max(mainEl.scrollTop, window.scrollY, document.body.scrollTop, document.documentElement.scrollTop);
   if (y < 40 || y < lastScrollY - 4) showFab();
   else if (y > lastScrollY + 4) fabEl.classList.add('tucked');
   if (Math.abs(y - lastScrollY) > 4) lastScrollY = y;
