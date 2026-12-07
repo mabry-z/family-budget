@@ -577,41 +577,38 @@ body.kid-mode main{padding:20px 20px 8px;}
 #choreKidChips{flex-wrap:wrap;}
 
 /* ---------- iPhone Duo: icon rail on the right, two panes when open ----------
-   Regular iPhones are 440pt wide at most and keep the bottom tab bar. The
-   Duo's outer screen (about 466×678) and its opened inner screen (about
-   890×626) get the tabs as a column of icons down the right edge, with +
-   and the settings gear at the bottom of it (js/ui/dom.js moves the gear
-   in and out). Phones turned sideways are too short (under 500pt) to
-   match. Kid mode keeps its own iPad layout. Keep both media queries in
-   step with RAIL / TWO_PANES in js/ui/dom.js. */
-@media (min-width:450px) and (min-height:500px){
-  body:not(.kid-mode){
-    max-width:none;
-    padding-right:calc(72px + env(safe-area-inset-right,0px));
-    padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));
-  }
-  body:not(.kid-mode) .gate{max-width:430px; margin-inline:auto;}
-
-  body:not(.kid-mode) > .tabbar{
-    top:0; bottom:0; left:auto; right:0; max-width:none; margin:0; z-index:21;
-    width:calc(72px + env(safe-area-inset-right,0px));
-    padding:calc(18px + env(safe-area-inset-top,0px)) env(safe-area-inset-right,0px) 0 0;
-    flex-direction:column; justify-content:flex-start; align-items:center; gap:10px;
-    border-top:none; border-left:1px solid var(--glass-border-soft);
-  }
-  body:not(.kid-mode) .tab{width:48px; height:48px; padding:0; font-size:0; gap:0; border-radius:14px; justify-content:center;}
-  body:not(.kid-mode) .tab .ic{font-size:22px; line-height:1;}
-  body:not(.kid-mode) .tab.active{background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--button-line);}
-  body:not(.kid-mode) .tabbar .gear{position:absolute; left:calc(50% - env(safe-area-inset-right,0px) / 2); transform:translateX(-50%); bottom:calc(22px + env(safe-area-inset-bottom,0px));}
-  body:not(.kid-mode) .fab{
-    right:calc(8px + env(safe-area-inset-right,0px)); bottom:calc(84px + env(safe-area-inset-bottom,0px)); z-index:22;
-  }
-
-  /* Sheets stop at the rail so the icons stay in view. */
-  body:not(.kid-mode) .sheet-backdrop{padding-right:calc(72px + env(safe-area-inset-right,0px));}
-  body:not(.kid-mode) .sheet{max-width:none;}
-  body:not(.kid-mode) .toast{bottom:calc(24px + env(safe-area-inset-bottom,0px)); max-width:none; left:calc(50% - 36px);}
+   js/layout.js sets html.rail on the Duo (folded: by screen shape; opened:
+   any window 700+ wide and 500+ tall). Regular iPhones never get it and
+   keep the bottom tab bar. On the Duo the tabs are a column of icons down
+   the right edge, with + and the settings gear at the bottom of it
+   (js/ui/dom.js moves the gear in and out). Kid mode keeps its own iPad layout. Keep the two-pane
+   media query in step with js/layout.js and TWO_PANES in js/ui/dom.js. */
+html.rail body:not(.kid-mode){
+  max-width:none;
+  padding-right:calc(72px + env(safe-area-inset-right,0px));
+  padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));
 }
+html.rail body:not(.kid-mode) .gate{max-width:430px; margin-inline:auto;}
+
+html.rail body:not(.kid-mode) > .tabbar{
+  top:0; bottom:0; left:auto; right:0; max-width:none; margin:0; z-index:21;
+  width:calc(72px + env(safe-area-inset-right,0px));
+  padding:calc(18px + env(safe-area-inset-top,0px)) env(safe-area-inset-right,0px) 0 0;
+  flex-direction:column; justify-content:flex-start; align-items:center; gap:10px;
+  border-top:none; border-left:1px solid var(--glass-border-soft);
+}
+html.rail body:not(.kid-mode) .tab{width:48px; height:48px; padding:0; font-size:0; gap:0; border-radius:14px; justify-content:center;}
+html.rail body:not(.kid-mode) .tab .ic{font-size:22px; line-height:1;}
+html.rail body:not(.kid-mode) .tab.active{background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--button-line);}
+html.rail body:not(.kid-mode) .tabbar .gear{position:absolute; left:calc(50% - env(safe-area-inset-right,0px) / 2); transform:translateX(-50%); bottom:calc(22px + env(safe-area-inset-bottom,0px));}
+html.rail body:not(.kid-mode) .fab{
+  right:calc(8px + env(safe-area-inset-right,0px)); bottom:calc(84px + env(safe-area-inset-bottom,0px)); z-index:22;
+}
+
+/* Sheets stop at the rail so the icons stay in view. */
+html.rail body:not(.kid-mode) .sheet-backdrop{padding-right:calc(72px + env(safe-area-inset-right,0px));}
+html.rail body:not(.kid-mode) .sheet{max-width:none;}
+html.rail body:not(.kid-mode) .toast{bottom:calc(24px + env(safe-area-inset-bottom,0px)); max-width:none; left:calc(50% - 36px);}
 
 /* Opened: two panes split at the fold (the middle of the screen, not of the
    space left of the rail — hence vw). Nothing sits across the fold: left =
@@ -659,8 +656,8 @@ body.kid-mode main{padding:20px 20px 8px;}
 /* Duo closed: the rail's tabs start a third of the way down, clear of the
    front camera, and spread evenly down to just above + (which sits 84px up,
    56px tall; 12px gap). + and the gear stay at the bottom. */
-@media (min-width:450px) and (max-width:699px) and (min-height:500px){
-  body:not(.kid-mode) > .tabbar{
+@media (max-width:699px){
+  html.rail body:not(.kid-mode) > .tabbar{
     justify-content:space-between;
     padding-top:calc(50vh - 170px);
     padding-bottom:calc(152px + env(safe-area-inset-bottom,0px));

@@ -140,19 +140,19 @@ export function selectChip(group, chip) {
   group.querySelectorAll('.chip').forEach(c => c.classList.toggle('selected', c === chip));
 }
 
-// Icon rail (the Duo, open or closed — see cadence.css): the settings gear
+// Icon rail (html.rail, set by js/layout.js — the Duo, open or closed): the settings gear
 // moves from the header to the bottom of the rail, and back when the rail
 // goes away (a smaller window, or kid mode). Moving the button keeps its
 // click handler.
-const RAIL = window.matchMedia('(min-width:450px) and (min-height:500px)');
 function placeSettingsButton() {
   const gear = document.getElementById('openSettings');
   const rail = document.querySelector('.tabbar');
   const titleRow = document.querySelector('#appHeader .title-row');
   if (!gear || !rail || !titleRow) return;
-  const target = RAIL.matches && !document.body.classList.contains('kid-mode') ? rail : titleRow;
+  const target = document.documentElement.classList.contains('rail') && !document.body.classList.contains('kid-mode') ? rail : titleRow;
   if (gear.parentElement !== target) target.append(gear);
 }
-RAIL.addEventListener('change', placeSettingsButton);
-new MutationObserver(placeSettingsButton).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+const watchClass = { attributes: true, attributeFilter: ['class'] };
+new MutationObserver(placeSettingsButton).observe(document.body, watchClass);            // kid mode
+new MutationObserver(placeSettingsButton).observe(document.documentElement, watchClass); // html.rail
 placeSettingsButton();
