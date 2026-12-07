@@ -77,9 +77,16 @@ export function wireSheet(backdrop) {
 // makes the gesture work everywhere.
 const CLOSE_DRAG_PX = 90;
 
+// Two panes (the opened Duo — see the media queries in cadence.css): sheets
+// are a panel on the right, so they're dragged right to close, not down.
+const TWO_PANES = window.matchMedia('(min-width:700px) and (min-height:500px)');
+const isPanel = () => TWO_PANES.matches && !document.body.classList.contains('kid-mode');
+
 function wireDragToClose(backdrop, sheet) {
   let pointerId = null;
   let startY = 0;
+  let startX = 0;
+  let sideways = false;
   let dragging = false;
   let deltaY = 0;
   let mayDrag = false;
@@ -88,16 +95,18 @@ function wireDragToClose(backdrop, sheet) {
     if (!e.isPrimary || e.button > 0) return;
     pointerId = e.pointerId;
     startY = e.clientY;
+    startX = e.clientX;
+    sideways = isPanel();
     dragging = false;
     deltaY = 0;
     const fromHandle = !!e.target.closest?.('.grabber, .sheet-head');
-    mayDrag = fromHandle || sheet.scrollTop <= 1;
+    mayDrag = fromHandle || (!sideways && sheet.scrollTop <= 1); // panel: header only
     if (!fromHandle) sheet.style.touchAction = mayDrag ? 'none' : '';
   });
 
   sheet.addEventListener('pointermove', e => {
     if (e.pointerId !== pointerId) return;
-    const dy = e.clientY - startY;
+    const dy = sideways ? e.clientX - startX : e.clientY - startY;
     if (!dragging) {
       if (mayDrag && dy > 8) {
         dragging = true;
@@ -109,7 +118,7 @@ function wireDragToClose(backdrop, sheet) {
     }
     deltaY = Math.max(0, dy);
     e.preventDefault();
-    sheet.style.transform = `translateY(${deltaY}px)`;
+    sheet.style.transform = sideways ? `translateX(${deltaY}px)` : `translateY(${deltaY}px)`;
   });
 
   const release = e => {
@@ -130,3 +139,20 @@ function wireDragToClose(backdrop, sheet) {
 export function selectChip(group, chip) {
   group.querySelectorAll('.chip').forEach(c => c.classList.toggle('selected', c === chip));
 }
+
+// Icon rail (the Duo, open or closed — see cadence.css): the settings gear
+// moves from the header to the bottom of the rail, and back when the rail
+// goes away (a smaller window, or kid mode). Moving the button keeps its
+// click handler.
+const RAIL = window.matchMedia('(min-width:450px) and (min-height:500px)');
+function placeSettingsButton() {
+  const gear = document.getElementById('openSettings');
+  const rail = document.querySelector('.tabbar');
+  const titleRow = document.querySelector('#appHeader .title-row');
+  if (!gear || !rail || !titleRow) return;
+  const target = RAIL.matches && !document.body.classList.contains('kid-mode') ? rail : titleRow;
+  if (gear.parentElement !== target) target.append(gear);
+}
+RAIL.addEventListener('change', placeSettingsButton);
+new MutationObserver(placeSettingsButton).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+placeSettingsButton();
