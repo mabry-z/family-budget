@@ -15,6 +15,7 @@
   --danger-line:rgba(217,120,98,0.45); --ok-line:rgba(91,199,166,0.5);
   --toast-bad:rgba(40,22,20,0.94); --toast-ok:rgba(18,40,34,0.94);
   --sheet-fade:rgba(22,26,33,0.96);
+  --clock-band:transparent;
 }
 :root[data-theme="light"]{
   color-scheme:light;
@@ -31,6 +32,7 @@
   --danger-line:rgba(196,81,58,0.45); --ok-line:rgba(30,150,116,0.45);
   --toast-bad:rgba(251,233,228,0.97); --toast-ok:rgba(226,243,236,0.97);
   --sheet-fade:rgba(240,234,225,0.98);
+  --clock-band:#1E1B18;
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
 html{height:100%;}
@@ -583,12 +585,17 @@ body.kid-mode main{padding:20px 20px 8px;}
    the right edge, with + and the settings gear at the bottom of it
    (js/ui/dom.js moves the gear in and out). Kid mode keeps its own iPad layout. Keep the two-pane
    media query in step with js/layout.js and TWO_PANES in js/ui/dom.js. */
-/* --rail: the rail's width. Normally 72px plus room for anything on the
-   right edge; drawing behind the clock (html.under-clock), the rail fills
-   the clock's strip itself (the icons start below the clock), so it's
-   that strip or 72px, whichever is wider. */
-html.rail{--rail:calc(72px + env(safe-area-inset-right,0px)); --rail-inset:env(safe-area-inset-right,0px);}
-html.rail.under-clock{--rail:max(72px, env(safe-area-inset-right,0px)); --rail-inset:0px;}
+/* --rail: the rail's width. Cadence draws behind the clock and battery
+   (black-translucent status bar in index.html), which on the Duo sit in a
+   strip down the right edge: in Dark the rail fills that strip itself (the
+   tabs start below the clock), so it's the strip or 72px, whichever is
+   wider. The clock text is always white, so in Light the strip stays dark
+   (--clock-band) and the rail sits beside it. */
+html.rail{--rail:max(72px, env(safe-area-inset-right,0px)); --rail-inset:0px;}
+:root[data-theme="light"].rail{--rail:calc(72px + env(safe-area-inset-right,0px)); --rail-inset:env(safe-area-inset-right,0px);}
+html.rail::before{content:""; position:fixed; top:0; bottom:0; right:0; width:env(safe-area-inset-right,0px); background:var(--clock-band); z-index:60; pointer-events:none;}
+/* Regular iPhones: in Light, a dark band behind the clock along the top. */
+html::after{content:""; position:fixed; top:0; left:0; right:0; height:env(safe-area-inset-top,0px); background:var(--clock-band); z-index:60; pointer-events:none;}
 html.rail body:not(.kid-mode){
   max-width:none;
   padding-right:var(--rail);
@@ -660,10 +667,7 @@ html.rail body:not(.kid-mode) .toast{bottom:calc(24px + env(safe-area-inset-bott
 }
 
 /* The rail's tabs start a third of the way down — clear of the front
-   camera (folded) and of the clock when drawing behind it (open) — and
+   camera (folded) and of the clock (open) — and
    spread evenly down to just above + (84px up, 56px tall; 12px gap).
    + and the gear stay at the bottom. */
-@media (max-width:699px){
-  html.rail body:not(.kid-mode) > .tabbar{justify-content:space-between; padding-top:calc(50vh - 170px); padding-bottom:calc(152px + env(safe-area-inset-bottom,0px));}
-}
-html.rail.under-clock body:not(.kid-mode) > .tabbar{justify-content:space-between; padding-top:calc(50vh - 170px); padding-bottom:calc(152px + env(safe-area-inset-bottom,0px));}
+html.rail body:not(.kid-mode) > .tabbar{justify-content:space-between; padding-top:calc(50vh - 170px); padding-bottom:calc(152px + env(safe-area-inset-bottom,0px));}
