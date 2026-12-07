@@ -614,7 +614,13 @@ html.rail body:not(.kid-mode) .toast{bottom:calc(24px + env(safe-area-inset-bott
    space left of the rail — hence vw). Nothing sits across the fold: left =
    header + categories, right = activity, and sheets open as a panel there. */
 @media (min-width:700px) and (min-height:500px){
-  body:not(.kid-mode) > header{padding-left:max(24px, env(safe-area-inset-left,0px)); padding-right:calc(50vw - 58px);}
+  /* Header on one row: the brand over the left pane, the period bar filling
+     the right pane (same columns as the screens below). */
+  body:not(.kid-mode) > header{
+    padding-left:max(24px, env(safe-area-inset-left,0px)); padding-right:24px;
+    display:grid; grid-template-columns:calc(50vw - 38px) minmax(0,1fr); column-gap:28px; align-items:center;
+  }
+  body:not(.kid-mode) > header .title-row{margin-bottom:0;}
   body:not(.kid-mode) main{padding:18px 24px 8px max(24px, env(safe-area-inset-left,0px));}
   body:not(.kid-mode) .screen.active{display:grid; grid-template-columns:calc(50vw - 38px) minmax(0,1fr); column-gap:28px; align-items:start;}
   body:not(.kid-mode) .screen.active > *{grid-column:1;}
@@ -623,8 +629,10 @@ html.rail body:not(.kid-mode) .toast{bottom:calc(24px + env(safe-area-inset-bott
   #screen-overview.active{grid-template-rows:auto 1fr;}
   #screen-overview > .cards{grid-row:1 / span 2;}
   #screen-overview > .review-card{grid-column:2 !important; grid-row:1; margin-bottom:12px;}
-  #screen-overview > .recent-card{grid-column:2 !important; grid-row:2; margin-top:0 !important;}
-  #screen-overview .recent-scroll{max-height:calc(100vh - 260px); max-height:calc(100dvh - 260px);}
+  /* Recent activity stretches down to where the categories end (it scrolls
+     inside; never shorter than about five rows). */
+  #screen-overview > .recent-card{grid-column:2 !important; grid-row:2; margin-top:0 !important; align-self:stretch; display:flex; flex-direction:column;}
+  #screen-overview .recent-scroll{flex:1 1 auto; height:0; min-height:228px; max-height:none;}
 
   /* Insights: where-it-goes | pace, scorecard below left. */
   #insightsBody{grid-column:1 / -1 !important; display:grid; grid-template-columns:calc(50vw - 38px) minmax(0,1fr); gap:12px 28px; align-items:start;}
