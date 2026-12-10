@@ -586,7 +586,7 @@ body.kid-mode main{padding:20px 20px 8px;}
    keeps the old page scrolling (the keyboard needs it). The + button's
    tuck-away watches <main> (app.js); opening a card scrolls <main> too. */
 body:not(.gated){
-  height:100vh; height:100dvh; min-height:0; overflow:hidden; padding-bottom:0;
+  height:100vh; height:100dvh; min-height:0; overflow:hidden; padding-bottom:0; -webkit-overflow-scrolling:auto;
   display:flex; flex-direction:column; position:relative;
 }
 body:not(.gated) > header{position:relative; flex:none;}
@@ -671,10 +671,15 @@ html.rail body:not(.kid-mode) .toast{bottom:calc(24px + env(safe-area-inset-bott
   #choresBody{grid-column:1 / -1 !important; columns:2; column-gap:28px;}
   #choresBody > *{break-inside:avoid; margin:0 0 12px !important;}
 
-  body:not(.kid-mode) .sheet-backdrop{justify-content:flex-end; align-items:stretch; background:transparent; backdrop-filter:none;}
+  /* Pinned by its edges (top/bottom/right) rather than stretched to 100%
+     height inside the flex backdrop: iPhone's Safari left the panel
+     content-height, part-way down the right pane. The backdrop is pinned to
+     the screen the same way. */
+  body:not(.kid-mode) .sheet-backdrop{display:block; top:0; left:0; right:0; bottom:0; width:auto; height:auto; background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none;}
   body:not(.kid-mode) .sheet,
   body:not(.kid-mode) .sheet.tall{
-    width:calc(50vw - 14px - 72px - env(safe-area-inset-right,0px)); height:100%; max-height:none;
+    position:absolute; top:0; bottom:0; right:calc(72px + env(safe-area-inset-right,0px)); left:auto;
+    width:calc(50vw - 14px - 72px - env(safe-area-inset-right,0px)); height:auto; max-height:none; max-width:none; margin:0;
     border-radius:24px 0 0 24px; border:1px solid var(--glass-border); border-right:none;
     padding-top:calc(18px + env(safe-area-inset-top,0px));
     transform:translateX(100%);
