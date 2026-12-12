@@ -189,20 +189,23 @@ function sharedName(names) {
 // When several fit ("Is this one of your Oura bills?") there's a button for
 // each. Paying one sets that period's bill to what was charged, rounded.
 function billMatchHtml(imp) {
-  const { bills, learned } = imp.bill;
+  const { bills, learned, earlier, paycheckLabel } = imp.bill;
+  // The bill is in the paycheck before (pay came early): say which one.
+  const from = earlier ? ` for the ${esc(paycheckLabel)}` : '';
   const dollars = importDollars(imp);
   const cents = (imp.amount_cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const label = cardInfo(imp.card).label;
   const amounts = bills.map(b => Math.round(Number(b.amount)));
   const buttons = bills.map((b, i) =>
-    `<button type="button" class="save-btn" data-pay-bill="${i}">Mark ${esc(b.name)} paid</button>`).join('');
+    `<button type="button" class="save-btn" data-pay-bill="${i}">Mark ${esc(b.name)} paid`
+    + `${earlier && i === 0 && bills.length > 1 ? ` (${esc(paycheckLabel)})` : ''}</button>`).join('');
 
   let question, detail;
   if (bills.length === 1) {
     question = `Is this your ${esc(bills[0].name)} bill?`;
     detail = dollars === amounts[0]
-      ? `${money(amounts[0])} in Bills · not marked paid yet`
-      : `${money(amounts[0])} in Bills. ${esc(label)} charged $${cents}, so it’ll change to ${money(dollars)}.`;
+      ? `${money(amounts[0])} in Bills${from} · not marked paid yet`
+      : `${money(amounts[0])} in Bills${from}. ${esc(label)} charged $${cents}, so it’ll change to ${money(dollars)}.`;
   } else {
     const shared = sharedName(bills.map(b => b.name));
     question = shared ? `Is this one of your ${esc(shared)} bills?` : 'Is this one of these bills?';

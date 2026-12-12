@@ -84,17 +84,32 @@ const words = s => merchantKey(s).split(/[^a-z0-9]+/).filter(Boolean);
 // "Ouraring" store) → the review sheet asks which. Never by amount alone,
 // so a $20 parking charge isn't offered as the $20 Netflix bill. Always
 // confirmed by a person.
-// → { bills: [bill, …], learned } | null
-export function matchBill(merchant, dollars, bills, learned = []) {
+// earlierBills: the period before's bills. A store already linked to a bill
+// is also looked for there, when its bill isn't in this period: a bill due
+// on the 12th lands in the next period when that paycheck arrives early
+// (TKS Internet, Dec 2026). Only linked stores — a name match stays within
+// its own period.
+// → { bills: [bill, …], learned, earlier } | null — earlier: bills[0] is
+//   from earlierBills.
+export function matchBill(merchant, dollars, bills, learned = [], earlierBills = []) {
   const key = merchantKey(merchant);
+  if (!key) return null;
   const unpaid = bills.filter(b => !b.is_paid);
-  if (!key || !unpaid.length) return null;
 
   const link = learned.find(l => l.merchant_key === key);
-  const linked = link
-    ? unpaid.find(b => link.template_id != null && b.template_id === link.template_id)
-      ?? unpaid.find(b => merchantKey(b.name) === merchantKey(link.bill_name))
+  const linkedIn = list => link
+    ? list.find(b => link.template_id != null && b.template_id === link.template_id)
+      ?? list.find(b => merchantKey(b.name) === merchantKey(link.bill_name))
     : null;
+  let linked = linkedIn(unpaid);
+  let earlier = false;
+  // Only when the bill isn't in this period at all: if it's here and
+  // already paid, the earlier period's is an older month's bill.
+  if (!linked && link && !linkedIn(bills)) {
+    linked = linkedIn(earlierBills.filter(b => !b.is_paid)) ?? null;
+    earlier = !!linked;
+  }
+  if (!linked && !unpaid.length) return null;
 
   // A name match also needs a similar amount, so a $12 car wash isn't
   // offered as the $390 Car bill.
@@ -104,7 +119,7 @@ export function matchBill(merchant, dollars, bills, learned = []) {
     w.length >= 3 && !BILL_STOP_WORDS.has(w) && storeWords.some(sw => sw.startsWith(w))));
 
   const fits = linked ? [linked, ...byName] : byName;
-  return fits.length ? { bills: fits, learned: !!linked } : null;
+  return fits.length ? { bills: fits, learned: !!linked, earlier } : null;
 }
 
 // A one-off store drops out of suggestions this long after it was used.

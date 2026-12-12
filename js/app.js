@@ -97,6 +97,13 @@ function periodOfMoment(iso) {
   return period;
 }
 
+// "Dec 1 paycheck" / "Dec 15 paycheck", by the period's label (start_day 16
+// is the mid-month paycheck, normally the 15th), not the day pay arrived.
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function paycheckLabel(period) {
+  return `${MONTHS_SHORT[period.month - 1]} ${period.startDay === 16 ? 15 : 1} paycheck`;
+}
+
 // ---------- Loading ----------
 
 let loadToken = 0;
@@ -194,8 +201,16 @@ async function loadImports() {
     };
     for (const imp of imports) {
       if (imp.unreadable) continue;
-      const bills = await billsFor(periodOfMoment(imp.occurred_at));
-      imp.bill = matchBill(imp.merchant, importDollars(imp), bills, learned);
+      const period = periodOfMoment(imp.occurred_at);
+      const before = shiftPeriod(period, -1);
+      const [bills, earlierBills] = await Promise.all([billsFor(period), billsFor(before)]);
+      imp.bill = matchBill(imp.merchant, importDollars(imp), bills, learned, earlierBills);
+      // A linked bill found in the paycheck before (its pay came early): the
+      // review sheet says which paycheck, e.g. "Dec 1 paycheck".
+      if (imp.bill?.earlier) {
+        imp.bill.period = before;
+        imp.bill.paycheckLabel = paycheckLabel(before);
+      }
     }
     state.imports = imports;
   } catch {
@@ -499,7 +514,8 @@ initExpenseSheet({
   onPayBill: async (imp, bill, dollars) => {
     await db.payBillFromImport(imp.id, bill.id, dollars, merchantKey(imp.merchant));
     await loadAll();
-    const period = periodOfMoment(imp.occurred_at);
+    const fromEarlier = imp.bill?.earlier && bill === imp.bill.bills[0];
+    const period = fromEarlier ? imp.bill.period : periodOfMoment(imp.occurred_at);
     const where = samePeriod(period, state.period) ? '' : ` (${periodRangeLabel(period)})`;
     showToast(`${bill.name} marked paid${where}.`, { ok: true });
   },
