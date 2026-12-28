@@ -25,6 +25,7 @@ import * as push from './notifications.js';
 import { initNotifications, refreshNotifications, setNotificationsForKid } from './ui/notifications.js';
 import { initChores, loadChores, openChoreSheet, showTask } from './ui/chores.js';
 import { initKid, loadKid } from './ui/kid.js';
+import { initTrips, renderTrips } from './ui/trips.js';
 
 // Start asking about the next paycheck this many days before its expected
 // date — the bank usually deposits a day or two early.
@@ -46,6 +47,7 @@ const state = {
   merchants: new Map(),  // every store entered, for suggestions (see merchants.js)
   authorColors: new Map(), // user_id → dot colour for "who added this" (see enterApp)
   hiddenMerchants: new Set(), // stores hidden from suggestions (merchantKey()s)
+  trips: null,           // every trip with its purchases (see db.loadTrips); null before migration 015
   imports: [],           // card alert purchases waiting for review (any period)
   activeScreen: 'overview',
   kidMode: false,        // signed in as a kid: only their chores (js/ui/kid.js)
@@ -119,7 +121,7 @@ async function loadAll({ quiet = false } = {}) {
 
   try {
     const periodRow = await db.ensurePeriod(period);
-    const [payPeriods, carryIn, categories, periodCats, fixedCosts, expenses, overageStart] = await Promise.all([
+    const [payPeriods, carryIn, categories, periodCats, fixedCosts, expenses, overageStart, trips] = await Promise.all([
       db.loadPayPeriods(),
       db.loadCarryIn(periodRow.id),
       db.loadCategories(),
@@ -127,6 +129,7 @@ async function loadAll({ quiet = false } = {}) {
       db.loadFixedCosts(period),
       db.loadExpenses(period),
       db.loadOverageStart(),
+      db.loadTrips(),
     ]);
     if (token !== loadToken) return; // the user moved to another period meanwhile
     state.overageStart = overageStart;
@@ -139,6 +142,7 @@ async function loadAll({ quiet = false } = {}) {
     state.periodCategories = snapshotCategories(periodCats, new Map(categories.map(c => [c.id, c])));
     state.fixedCosts = fixedCosts;
     state.expenses = expenses;
+    state.trips = trips;
     lastLoadedAt = Date.now();
     render();
     loadImports();
@@ -168,7 +172,8 @@ function render() {
     categoryIdOf,
     coverOverages: coversOverages(periodStartISO(state.period), state.overageStart),
   });
-  renderOverview(state.budget, state.expenses, state.authorColors, JSON.stringify(state.period));
+  renderOverview(state.budget, state.expenses, state.authorColors, JSON.stringify(state.period), tripNames());
+  renderTrips(state.trips);
   renderBills(state.fixedCosts);
   renderSummary(state.budget, cardTotals(state.expenses, CARDS), {
     fixedCosts: state.fixedCosts,
@@ -178,6 +183,8 @@ function render() {
   });
   if (state.activeScreen === 'insights') renderInsights();
 }
+
+const tripNames = () => new Map((state.trips ?? []).map(t => [t.id, t.name]));
 
 // Card alert purchases waiting for review. Quietly skipped if it fails
 // (e.g. before migration 008): the rest of the app doesn't need them.
@@ -477,14 +484,18 @@ initExpenseSheet({
     suggestMerchants(state.merchants, typed, categoryId, state.hiddenMerchants),
   onHideMerchant: key => setMerchantHidden(key, true),
   suggestCategory,
+  // The trip that's on, or the (maybe finished) one this expense is already on.
+  getTrip: expense => (state.trips ?? []).find(t => (expense?.trip_id ? t.id === expense.trip_id : t.is_active)) ?? null,
   authorColorOf: userId => (userId ? state.authorColors.get(userId) : null) ?? null,
   // The viewed period's days, up to today (a period that hasn't started yet:
   // all of it), plus the period before, where a new expense may also go.
-  getDateRange: () => {
-    const start = startOf(state.period);
-    const end = addDays(startOf(shiftPeriod(state.period, 1)), -1);
+  // Editing from the trip sheet can be about another period: then its days.
+  getDateRange: expense => {
+    const period = expense?.period_start_day ? periodOfExpense(expense) : state.period;
+    const start = startOf(period);
+    const end = addDays(startOf(shiftPeriod(period, 1)), -1);
     const last = today() < start || today() > end ? end : today();
-    const earlier = shiftPeriod(state.period, -1);
+    const earlier = shiftPeriod(period, -1);
     return {
       periodStart: toISO(start),
       max: toISO(last),
@@ -492,10 +503,14 @@ initExpenseSheet({
       earlierLabel: periodRangeLabel(earlier),
     };
   },
-  onSave: async ({ id, importId, category_id, spent_on, ...fields }) => {
+  onSave: async ({ id, importId, category_id, spent_on, trip_id, trip_type, ...fields }) => {
     const category = state.categories.find(c => c.id === category_id);
     // Keep the text column filled in too, so the old app on main still reads these rows.
-    const row = { ...fields, category_id, category: category.name, ...(spent_on ? { spent_on } : {}) };
+    const row = {
+      ...fields, category_id, category: category.name,
+      ...(spent_on ? { spent_on } : {}),
+      ...(state.trips ? { trip_id, trip_type } : {}), // no such columns before migration 015
+    };
     if (id != null) {
       await db.updateExpense(id, row);
     } else if (importId != null) {
@@ -553,6 +568,22 @@ async function addImported(importId, row) {
     showToast(`Added to ${periodRangeLabel(period)}.`, { ok: true });
   }
 }
+
+const periodOfExpense = e => ({ year: e.year, month: e.month, startDay: e.period_start_day });
+
+initTrips({
+  onCreate: async fields => {
+    await db.createTrip(fields);
+    await loadAll({ quiet: true });
+  },
+  onUpdate: async (id, fields) => {
+    await db.updateTrip(id, fields);
+    await loadAll({ quiet: true });
+  },
+  onEditExpense: expense => openExpenseSheet(expense),
+  periodOf: e => ({ key: periodStartISO(periodOfExpense(e)), label: periodRangeLabel(periodOfExpense(e)) }),
+  authorColorOf: userId => (userId ? state.authorColors.get(userId) : null) ?? null,
+});
 
 initImports({ onReview: imp => openExpenseSheet(null, imp) });
 

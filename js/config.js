@@ -13,6 +13,10 @@ export const CARDS = [
   { value: 'Other',     label: 'Other', badge: '••', color: '#4B535C' },
 ];
 
+// What a trip purchase was for. The database only accepts these (see the
+// expenses_trip_type_check constraint in migration 015).
+export const TRIP_TYPES = ['Lodging', 'Food', 'Transport', 'Fun', 'Other'];
+
 // Handed out in order to newly added categories.
 export const CATEGORY_COLORS = [
   '#7CA3F2', '#E9A6D0', '#F2A65C', '#5BC7A6',

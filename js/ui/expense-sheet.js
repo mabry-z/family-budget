@@ -2,6 +2,7 @@ import { CARDS } from '../config.js';
 import { parseWhole, money } from '../budget.js';
 import { esc, errorMessage, showFormError, openSheet, closeSheet, wireSheet, selectChip } from './dom.js';
 import { badgeHtml, cardInfo, whenLabel, importDollars } from './imports.js';
+import { tripTypeChips } from './trips.js';
 import { today, toISO, fromISO, addDays, dayOf, shortDay, purchaseDate } from '../paydays.js';
 
 const backdrop = document.getElementById('expenseBackdrop');
@@ -18,6 +19,9 @@ const submitBtn = document.getElementById('expenseSubmit');
 const deleteBtn = document.getElementById('expenseDelete');
 const paidFromChips = document.getElementById('paidFromChips');
 const paidFromHint = document.getElementById('paidFromHint');
+const tripChip = document.getElementById('tripChip');
+const tripTypeField = document.getElementById('tripTypeField');
+const tripTypeGroup = document.getElementById('tripTypeChips');
 const categoryField = document.getElementById('categoryField');
 const categoryHint = document.getElementById('categoryHint');
 const importNote = document.getElementById('importNote');
@@ -31,6 +35,7 @@ const dateLocked = document.getElementById('dateLocked');
 const dateHint = document.getElementById('dateHint');
 
 let ctx;
+let trip = null; // the trip this expense can go on (see ctx.getTrip), or null
 let editing = null;
 let importing = null; // a card_imports row being reviewed (see imports.js)
 let categoryTouched = false; // a category was tapped since the sheet opened
@@ -102,7 +107,7 @@ function renderDate(error = '') {
 }
 
 function openDate(expense) {
-  const range = ctx.getDateRange();
+  const range = ctx.getDateRange(expense);
   const todayISO = toISO(today());
   date = {
     // Editing keeps an expense in its period; a new one may go in the one before.
@@ -138,14 +143,19 @@ function setDate(iso) {
   renderDate();
 }
 
-const fromSavings = () => selectedValue(paidFromChips) === 'savings';
+// Trip purchases are savings purchases that also belong to a trip.
+const onTrip = () => selectedValue(paidFromChips) === 'trip';
+const fromSavings = () => onTrip() || selectedValue(paidFromChips) === 'savings';
 
-// Savings purchases don't count toward a category, so the choice is dimmed.
+// Savings purchases don't count toward a category, so the choice is dimmed;
+// a trip purchase asks what it was for instead.
 function updatePaidFrom() {
   const savings = fromSavings();
   categoryField.classList.toggle('muted', savings);
+  categoryField.hidden = onTrip();
+  tripTypeField.hidden = !onTrip();
   paidFromHint.hidden = !savings;
-  if (importing) submitBtn.textContent = savings ? 'Add as savings purchase' : 'Add to budget';
+  if (importing) submitBtn.textContent = onTrip() ? `Add to ${trip.name}` : savings ? 'Add as savings purchase' : 'Add to budget';
 }
 
 // "Chase Sapphire Reserve Visa" → "Sapphire Reserve".
@@ -224,9 +234,10 @@ function billMatchHtml(imp) {
 // ctx: { getCategoryChoices() → [{id, name}], categoryIdOf(expense),
 //        suggestMerchants(typed, categoryId) → [{name, key}], onHideMerchant(key),
 //        suggestCategory(merchant) → categoryId | null, authorColorOf(userId),
-//        getDateRange() → { periodStart, max, earlierStart, earlierLabel }: the viewed period's days
+//        getTrip(expense) → the trip that's on (or the expense's own) | null,
+//        getDateRange(expense) → { periodStart, max, earlierStart, earlierLabel }: the viewed period's days
 //          (ISO, up to today) and the period before, which a new expense may also be dated in,
-//        onSave({id?, importId?, category_id, merchant, amount, card, transaction_type, from_savings, spent_on?}),
+//        onSave({id?, importId?, category_id, merchant, amount, card, transaction_type, from_savings, trip_id, trip_type, spent_on?}),
 //        onDelete(id), onDismissImport(importId), onPayBill(imp, bill, dollars) }
 export function initExpenseSheet(context) {
   ctx = context;
@@ -257,7 +268,9 @@ export function initExpenseSheet(context) {
     + `<span class="card-label">${esc(c.label)}</span></button>`
   ).join('');
 
-  for (const group of [categoryChips, typeChips, cardChips, paidFromChips]) {
+  tripTypeGroup.innerHTML = tripTypeChips();
+
+  for (const group of [tripTypeGroup, categoryChips, typeChips, cardChips, paidFromChips]) {
     group.addEventListener('click', e => {
       const chip = e.target.closest('.chip');
       if (chip) selectChip(group, chip);
@@ -302,6 +315,8 @@ export function initExpenseSheet(context) {
         card: selectedValue(cardChips),
         transaction_type: selectedValue(typeChips),
         from_savings: fromSavings(),
+        trip_id: onTrip() ? trip.id : null,
+        trip_type: onTrip() ? selectedValue(tripTypeGroup) : null,
         spent_on: chosenDate(),
       });
       closeSheet(backdrop);
@@ -398,7 +413,13 @@ export function openExpenseSheet(expense = null, imp = null) {
     amountInput.value = '';
     selectByValue(cardChips, CARDS[0].value);
   }
-  selectByValue(paidFromChips, expense?.from_savings ? 'savings' : 'budget');
+  // While a trip is on, new purchases start on it.
+  trip = ctx.getTrip(expense);
+  tripChip.hidden = !trip;
+  tripChip.textContent = trip?.name ?? '';
+  selectByValue(tripTypeGroup, expense?.trip_type ?? 'Other');
+  selectByValue(paidFromChips, !expense ? (trip ? 'trip' : 'budget')
+    : !expense.from_savings ? 'budget' : expense.trip_id && trip ? 'trip' : 'savings');
   openDate(expense);
 
   importNote.hidden = !importing;

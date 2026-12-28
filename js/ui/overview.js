@@ -13,6 +13,7 @@ let expensesById = new Map();
 let sweepable = []; // categories with money left that haven't been emptied
 let authorColors = new Map(); // user_id → dot colour; see renderOverview
 let cardsById = new Map(); // this period's budget cards, for dating overages
+let tripNames = new Map(); // trip id → name, for the tag on trip purchases
 let recentFilter = 'all'; // 'all' | 'savings' — the Recent activity chips
 let recentPeriod = null; // which period Recent activity last showed
 let lastRender = null; // renderOverview's arguments, to redraw when a chip is tapped
@@ -200,7 +201,7 @@ function recentRowHtml(e, budget, nameById) {
   if (e.isOverage) return overageRowHtml(e, `${shortDate(purchaseDate(e))} · Auto`);
   if (e.from_savings) {
     return `<div class="expense-row clickable excluded" data-expense="${e.id}">`
-      + `<span class="merchant">${authorDotHtml(e)}${esc(e.merchant || 'Unknown')}<span class="savings-tag">Savings</span></span>`
+      + `<span class="merchant">${authorDotHtml(e)}${esc(e.merchant || 'Unknown')}<span class="savings-tag">${esc(tripNames.get(e.trip_id) ?? 'Savings')}</span></span>`
       + `<span class="meta">${shortDate(purchaseDate(e))} · Not in budget</span>`
       + amountHtml(e)
       + `</div>`;
@@ -219,10 +220,12 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 // expenses: all of the period's, savings purchases included (only Recent
 // activity shows those; the budget cards never count them).
 // periodKey: which period this is — a new one starts back on "All", at the top.
+// trips: Map<trip id, name>, shown as the tag on trip purchases.
 // Recent activity lists the whole period, newest first, and scrolls inside
 // its card; the chips switch between everything and savings purchases only.
-export function renderOverview(budget, expenses, colors = new Map(), periodKey = null) {
-  lastRender = [budget, expenses, colors, periodKey];
+export function renderOverview(budget, expenses, colors = new Map(), periodKey = null, trips = new Map()) {
+  lastRender = [budget, expenses, colors, periodKey, trips];
+  tripNames = trips;
   authorColors = colors;
   cardsById = new Map(budget.cards.map(c => [c.id, c]));
   expensesById = new Map(expenses.map(e => [String(e.id), e]));

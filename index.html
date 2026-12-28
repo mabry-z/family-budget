@@ -62,6 +62,7 @@
 <main>
   <div class="screen active" id="screen-overview">
     <div class="review-card" id="importsCard" hidden></div>
+    <button type="button" class="cat-card trip-card" id="tripCard" hidden></button>
     <div class="cards" id="categoryCards"></div>
     <div class="summary-card recent-card" style="margin-top:14px;">
       <div class="recent-head">
@@ -111,6 +112,54 @@
   <button class="tab" data-screen="chores"><span class="ic">✦<span class="tab-badge" id="choresBadge" hidden></span></span>Chores</button>
 </nav>
 
+<!-- Trip mode (js/ui/trips.js). The trip comes before the expense and edit
+     sheets so those open on top of it. -->
+<div class="sheet-backdrop" id="tripBackdrop">
+  <div class="sheet tall">
+    <div class="grabber"></div>
+    <div class="sheet-head"><h2 id="tripTitle"></h2><button type="button" class="sheet-close" data-close aria-label="Close">✕</button></div>
+    <div class="trip-head" id="tripHead"></div>
+    <div class="list-card trip-moved" id="tripMoved"></div>
+    <div class="toggle-row trip-views" id="tripViewChips">
+      <button type="button" class="chip selected" data-value="period">Pay period</button>
+      <button type="button" class="chip" data-value="type">Type</button>
+      <button type="button" class="chip" data-value="card">Card</button>
+    </div>
+    <div id="tripList"></div>
+    <div class="trip-actions" id="tripActions"></div>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="pastTripsBackdrop">
+  <div class="sheet tall">
+    <div class="grabber"></div>
+    <div class="sheet-head"><h2>Past trips</h2><button type="button" class="sheet-close" data-close aria-label="Close">✕</button></div>
+    <div id="pastTripsList"></div>
+  </div>
+</div>
+
+<div class="sheet-backdrop" id="tripEditBackdrop">
+  <form class="sheet" id="tripEditForm" novalidate>
+    <div class="grabber"></div>
+    <div class="sheet-head"><h2 id="tripEditTitle"></h2><button type="button" class="sheet-close" data-close aria-label="Close">✕</button></div>
+    <div class="field">
+      <label for="tripName">Name</label>
+      <input type="text" id="tripName" maxlength="24" autocomplete="off" placeholder="e.g. Winter trip">
+    </div>
+    <div class="field">
+      <label for="tripFund">Savings set aside (optional)</label>
+      <div class="amount-field"><span>$</span><input type="text" id="tripFund" inputmode="numeric" autocomplete="off" placeholder="2000"></div>
+      <div class="hint">Whole dollars. You can change it any time.</div>
+    </div>
+    <div class="field" id="tripMovedField">
+      <label for="tripMovedInput">Moved from savings so far</label>
+      <div class="amount-field"><span>$</span><input type="text" id="tripMovedInput" inputmode="numeric" autocomplete="off"></div>
+    </div>
+    <div class="form-error" id="tripEditError" hidden></div>
+    <button type="submit" class="save-btn" id="tripEditSubmit"></button>
+  </form>
+</div>
+
 <div class="sheet-backdrop" id="expenseBackdrop">
   <form class="sheet" id="expenseForm" novalidate>
     <div class="grabber"></div>
@@ -123,8 +172,13 @@
       <div class="toggle-row" id="paidFromChips">
         <button type="button" class="chip selected" data-value="budget">Budget</button>
         <button type="button" class="chip" data-value="savings">Savings</button>
+        <button type="button" class="chip" data-value="trip" id="tripChip" hidden></button>
       </div>
       <div class="hint" id="paidFromHint" hidden>Won’t count toward any category or Extra. It still shows in Recent activity.</div>
+    </div>
+    <div class="field" id="tripTypeField" hidden>
+      <label>What for</label>
+      <div class="chips" id="tripTypeChips"></div>
     </div>
     <div class="field" id="categoryField">
       <label>Category</label>
@@ -174,6 +228,7 @@
     <div class="grabber"></div>
     <div class="sheet-head"><h2>Settings</h2><button type="button" class="sheet-close" data-close aria-label="Close">✕</button></div>
     <div class="budget-only">
+    <div id="tripSettings" hidden></div>
     <div class="scope-note" id="settingsScope"></div>
 
     <div class="field" id="startsOnField">

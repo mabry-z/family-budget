@@ -75,12 +75,44 @@ export function loadFixedCosts(period) {
   ).order('name'));
 }
 
-export function loadExpenses(period) {
-  return run(inPeriod(
-    supabase.from('expenses')
-      .select('id, category, category_id, merchant, amount, card, transaction_type, created_at, created_by, from_savings, card_import_id, spent_on, card_import:card_imports(occurred_at)'),
-    period
-  ).order('created_at'));
+const EXPENSE_COLUMNS = 'id, category, category_id, merchant, amount, card, transaction_type, created_at, created_by, from_savings, card_import_id, spent_on, card_import:card_imports(occurred_at)';
+
+// Before migration 015 there are no trip columns: load without them.
+export async function loadExpenses(period) {
+  const load = columns => run(inPeriod(supabase.from('expenses').select(columns), period).order('created_at'));
+  try {
+    return await load(`${EXPENSE_COLUMNS}, trip_id, trip_type`);
+  } catch (err) {
+    if (err?.code !== '42703') throw err; // undefined column
+    return load(EXPENSE_COLUMNS);
+  }
+}
+
+// ---------- Trips (migration 015) ----------
+
+// Every trip, newest first, each with its purchases from every pay period
+// (.expenses). null before migration 015 has been run: trips stay hidden.
+export async function loadTrips() {
+  let trips;
+  try {
+    trips = await run(supabase.from('trips').select('id, name, fund, moved, is_active, created_at').order('id', { ascending: false }));
+  } catch (err) {
+    if (['PGRST205', '42P01'].includes(err?.code)) return null; // no such table
+    throw err;
+  }
+  if (!trips.length) return trips;
+  const expenses = await selectAll('expenses',
+    `${EXPENSE_COLUMNS}, trip_id, trip_type, year, month, period_start_day`,
+    q => q.not('trip_id', 'is', null).eq('from_savings', true));
+  return trips.map(t => ({ ...t, expenses: expenses.filter(e => e.trip_id === t.id) }));
+}
+
+export function createTrip(fields) {
+  return run(supabase.from('trips').insert([fields]));
+}
+
+export function updateTrip(id, fields) {
+  return run(supabase.from('trips').update(fields).eq('id', id));
 }
 
 // Pages through results because Supabase caps each response at 1000 rows.

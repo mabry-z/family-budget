@@ -42,6 +42,8 @@ Static HTML/CSS/JS (ES modules, no build step) served by GitHub Pages from
 - `docs/chores-plan.md` — Chores tab, kid accounts (name + PIN), kid mode
   on iPads, and setup. `js/chores.js` (pure helpers), `js/ui/chores.js`
   (parents' tab and sheets), `js/ui/kid.js` (the kid's whole app).
+- `docs/trips-plan.md` — Trip mode and its rules. `js/ui/trips.js` (the switch,
+  the Overview card, the trip sheet, Past trips).
 - `supabase/functions/notify-purchase/index.ts` — Edge Function that sends
   them; pasted into the dashboard by hand (Verify JWT off; secrets
   `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`).
@@ -93,6 +95,11 @@ Static HTML/CSS/JS (ES modules, no build step) served by GitHub Pages from
   Matching is `matchBill()` in `js/merchants.js`.
 - `expenses.from_savings` — paid from savings: shown, never counted.
   `expenses.card_import_id` — the alert it came from (unique).
+- `trips` — name, `fund` (savings set aside, may be null), `moved` (out of
+  savings so far), `is_active` (one per household at most).
+  `expenses.trip_id` / `trip_type` — the trip a savings purchase is on and
+  what it was for (`TRIP_TYPES` in `js/config.js` + `expenses_trip_type_check`).
+  Migration 015; without it the app hides trips.
 - `expenses.spent_on` — purchase date (Today / Yesterday / Pick a day on the
   expense sheet, or the alert's day). Blank on older rows: then the alert's
   time, else `created_at`; always read it through `purchaseDate()` in
@@ -165,6 +172,11 @@ Static HTML/CSS/JS (ES modules, no build step) served by GitHub Pages from
 - **Savings purchases never count**: not in category cards, Extra,
   carry-over, "Spent so far" or Insights. They do show in Recent activity,
   Summary ("Paid from savings · not counted") and Card spending.
+- **Trips are off unless switched on** (Settings → Trip mode). Trip purchases
+  are always `from_savings`, so they never count; they stay in their own pay
+  period and the trip adds them up across periods. While one is on, new
+  purchases start on it. Turning it off deletes nothing (Past trips, where
+  it can be turned back on for late charges).
 - Recent activity (Overview) lists the whole period, newest first, and
   scrolls inside its card (about five rows tall; the page stays still).
   Chips "All" / "Savings · N" show only when the period has a savings
@@ -190,7 +202,7 @@ Static HTML/CSS/JS (ES modules, no build step) served by GitHub Pages from
   testing — the owner tests anything that writes. Browsing to a period that
   doesn't exist yet creates it, so stay on existing periods.
 - **Migrations are run by the owner** in the Supabase SQL editor. Write them
-  to `supabase/migrations/NNN_name.sql` (next number: **015**), make them
+  to `supabase/migrations/NNN_name.sql` (next number: **016**), make them
   safe to re-run, put the file on the clipboard
   (`Get-Content -Raw -Encoding UTF8 <file> | Set-Clipboard` — without
   `-Encoding UTF8`, Windows PowerShell garbles "·", "’", "—" into "Â·" etc.) and give short click-by-click

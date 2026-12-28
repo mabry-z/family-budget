@@ -576,6 +576,33 @@ body.kid-mode main{padding:20px 20px 8px;}
 .grab-tag{display:inline-block; font-size:11.5px; font-weight:600; color:var(--accent); border:1px solid var(--button-line); border-radius:999px; padding:1px 8px; margin-right:4px;}
 #choreKidChips{flex-wrap:wrap;}
 
+/* ---------- Trip mode (see docs/trips-plan.md) ---------- */
+.trip-card{display:block; width:100%; margin-bottom:12px; font:inherit; color:var(--ink); text-align:left; border-color:var(--button-line);}
+.trip-card[hidden], #tripChip[hidden], #tripTypeField[hidden], #categoryField[hidden], #tripMovedField[hidden]{display:none;}
+.trip-card-foot{display:flex; justify-content:space-between; margin-top:10px; font-size:12px; color:var(--ink-soft);}
+#paidFromChips .chip{min-width:0; padding-inline:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+#tripTypeChips{flex-wrap:nowrap; gap:5px;}
+#tripTypeChips .chip{flex:1 1 auto; padding-inline:6px; font-size:13px; text-align:center;}
+#tripSettings{margin-bottom:16px;}
+.trip-switch-row{display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 0;}
+.trip-switch-title{font-size:14.5px; font-weight:500;}
+.switch{position:relative; flex-shrink:0; width:48px; height:28px; padding:0; border-radius:999px; border:1px solid var(--glass-border); background:var(--bar-bg); transition:background .2s ease;}
+.switch::after{content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:var(--ink-soft); transition:transform .2s ease;}
+.switch[aria-checked="true"]{background:var(--accent); border-color:var(--accent);}
+.switch[aria-checked="true"]::after{transform:translateX(20px); background:var(--on-accent);}
+.switch:disabled{opacity:.5;}
+.trip-link-row{display:flex; justify-content:space-between; width:100%; padding:12px 0; border:none; border-top:1px solid var(--glass-border-soft); background:none; color:var(--ink-soft); font-size:13.5px;}
+.trip-head{text-align:center; margin-bottom:16px;}
+.trip-moved{margin-bottom:16px; padding-block:6px;}
+.trip-moved .cat-action{margin:8px 0;}
+.trip-due{color:var(--warn);}
+.trip-views .chip{padding-inline:6px;}
+.trip-group{display:flex; justify-content:space-between; gap:12px; padding:18px 0 8px; font-size:13px; font-weight:600; color:var(--accent);}
+.trip-row{display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%; padding:10px 0; border:none; border-top:1px solid var(--glass-border-soft); background:none; color:var(--ink); font-size:14px; text-align:left;}
+.trip-row > span:last-child{flex-shrink:0; font-weight:500;}
+.trip-row .store-name > span{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.trip-actions{margin-top:18px;}
+
 /* ---------- App frame: only the screen scrolls ----------
    The page itself never scrolls: header, screen and tab bar stack in a box
    the height of the screen, and only <main> scrolls. iPhone home-screen
@@ -649,12 +676,13 @@ html.rail body:not(.kid-mode) .toast{bottom:calc(24px + env(safe-area-inset-bott
   body:not(.kid-mode) .screen.active > *{grid-column:1;}
 
   /* Overview: categories left; card reviews + Recent activity right. */
-  #screen-overview.active{grid-template-rows:auto 1fr;}
-  #screen-overview > .cards{grid-row:1 / span 2;}
-  #screen-overview > .review-card{grid-column:2 !important; grid-row:1; margin-bottom:12px;}
+  #screen-overview.active{grid-template-rows:auto auto 1fr;}
+  #screen-overview > .cards{grid-row:1 / span 3;}
+  #screen-overview > .trip-card{grid-column:2 !important; grid-row:1;}
+  #screen-overview > .review-card{grid-column:2 !important; grid-row:2; margin-bottom:12px;}
   /* Recent activity stretches down to where the categories end (it scrolls
      inside; never shorter than about five rows). */
-  #screen-overview > .recent-card{grid-column:2 !important; grid-row:2; margin-top:0 !important; align-self:stretch; display:flex; flex-direction:column;}
+  #screen-overview > .recent-card{grid-column:2 !important; grid-row:3; margin-top:0 !important; align-self:stretch; display:flex; flex-direction:column;}
   #screen-overview .recent-scroll{flex:1 1 auto; height:0; min-height:228px; max-height:none;}
 
   /* Insights: where-it-goes | pace, scorecard below left. */
