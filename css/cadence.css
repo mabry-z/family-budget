@@ -628,8 +628,8 @@ body:not(.gated) > .fab{position:absolute;}
 body.kid-mode:not(.gated) > main{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));}
 
 /* ---------- iPhone Duo: icon rail on the right, two panes when open ----------
-   js/layout.js sets html.rail when the Duo is opened (any window 700+ wide
-   and 500+ tall). Folded, and on regular iPhones, the bottom tab bar
+   js/layout.js sets html.rail when the Duo is opened (any window 600+ wide
+   and 500+ tall; two panes from 700 wide, else html.upright, at the end). Folded, and on regular iPhones, the bottom tab bar
    stays. Opened, the tabs are a column of icons down the right edge, with
    + and the settings gear at the bottom of it (js/ui/dom.js moves the gear
    in and out). Kid mode keeps its own iPad layout. Keep the two-pane media
@@ -716,3 +716,30 @@ html.rail body:not(.kid-mode) .toast{bottom:calc(24px + env(safe-area-inset-bott
   body:not(.kid-mode) .grabber{display:none;}
   body:not(.kid-mode) .toast{left:75vw; width:calc(50vw - 120px);}
 }
+
+/* ---------- iPhone Duo opened and held upright (html.upright) ----------
+   About 669 x 951: too narrow for two panes, so one full-width column beside
+   the rail. Categories sit two across and Recent activity takes the height
+   that's left. The brand goes up beside the clock; nothing that's tapped
+   does. --screen-gap (js/layout.js) is the band iPhone leaves under the
+   page: the background and rail are drawn over it, and the gear sits in it
+   (the owner wanted it low). Everything else that's tapped or read, +
+   included, stays above it in case iPhone doesn't show that part. */
+html.upright{overflow:hidden;}
+html.upright body:not(.kid-mode):not(.gated){height:calc(100dvh + var(--screen-gap,0px));}
+html.upright body:not(.kid-mode) > header{padding:0 24px 12px;}
+html.upright body:not(.kid-mode) .title-row{min-height:max(56px, env(safe-area-inset-top,0px)); margin-bottom:4px;}
+html.upright body:not(.kid-mode) main{padding:18px 24px calc(18px + var(--screen-gap,0px));}
+html.upright body:not(.kid-mode) .tabbar .gear{bottom:max(22px, calc(env(safe-area-inset-bottom,0px) + 8px));}
+html.upright body:not(.kid-mode) .fab{bottom:max(84px, calc(env(safe-area-inset-bottom,0px) + 70px), calc(var(--screen-gap,0px) + 8px));}
+
+html.upright #screen-overview.active{display:flex; flex-direction:column; min-height:100%;}
+html.upright #screen-overview > *{flex:none;}
+html.upright #screen-overview > .cards{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); grid-auto-flow:dense; align-items:start;}
+html.upright #screen-overview .cat-card.expanded{grid-column:1 / -1;}
+html.upright #screen-overview > .recent-card{flex:1 0 auto; display:flex; flex-direction:column;}
+html.upright #screen-overview .recent-scroll{flex:1 1 auto; height:0; min-height:228px; max-height:none;}
+/* Sheets reach down over that band too, with their content above it. */
+html.upright body:not(.kid-mode) .sheet-backdrop{bottom:calc(0px - var(--screen-gap,0px));}
+html.upright body:not(.kid-mode) .sheet{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px) + var(--screen-gap,0px));}
+html.upright body:not(.kid-mode) .sheet-fade{bottom:calc(-24px - env(safe-area-inset-bottom,0px) - var(--screen-gap,0px));}

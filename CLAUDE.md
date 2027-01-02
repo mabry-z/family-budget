@@ -25,6 +25,9 @@ Static HTML/CSS/JS (ES modules, no build step) served by GitHub Pages from
 - `js/theme.js` — light/dark: a plain script in `<head>` (runs before the
   page draws) that sets `<html data-theme>` from this phone's choice
   (Auto / Light / Dark, default Dark) kept in localStorage.
+- `js/layout.js` — which layout: phone (folded), `html.rail` with two panes
+  (Duo opened, 700+ wide) or `html.rail.upright` (opened and held upright,
+  600–699 wide: one column, categories two across). Both parents use a Duo.
 - `js/app.js` — sign-in gate, state, loading, period navigation, tabs, wiring.
 - `js/ui/*.js` — one module per screen/sheet (overview, bills, insights,
   summary, expense-sheet, settings-sheet, stores-sheet, payday-sheet,
